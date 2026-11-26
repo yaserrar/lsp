@@ -6,7 +6,7 @@
 
 See which project holds each port, open it, stop it, restart it or read its logs, without leaving the terminal.
 
-![lsp showing a Next.js app, a Python server, a Node API, PostgreSQL and Redis](docs/screenshot.png)
+![lsp listing Dropwave, Ticket2PR, the portfolio, Revo and Chatwave, with PostgreSQL and Redis](docs/screenshot.png)
 
 </div>
 

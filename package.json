@@ -1,18 +1,54 @@
 {
-  "name": "lsp",
-  "version": "1.0.0",
-  "description": "See every port in use on your Mac: which project, open it, kill it, read its logs.",
+  "name": "@yaserrar/lsp",
+  "version": "0.1.0",
+  "description": "Every port in use on your Mac, and what is behind it: which project, which framework. Open it, stop it, restart it or read its logs from the terminal.",
+  "keywords": [
+    "ports",
+    "port",
+    "lsof",
+    "dev-server",
+    "kill-port",
+    "localhost",
+    "terminal",
+    "tui",
+    "cli",
+    "macos",
+    "ink"
+  ],
+  "homepage": "https://github.com/yaserrar/lsp#readme",
+  "bugs": {
+    "url": "https://github.com/yaserrar/lsp/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yaserrar/lsp.git"
+  },
+  "license": "MIT",
+  "author": "Youssef Aserrar",
+  "type": "module",
+  "bin": {
+    "lsp": "dist/cli.mjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "os": [
+    "darwin"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "tsx watch src/cli.tsx",
     "start": "tsx src/cli.tsx",
     "build": "tsdown",
     "test": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run typecheck && npm test -- --run && npm run build"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
   "dependencies": {
     "ink": "^8.0.0",
     "qrcode": "^1.5.4",
@@ -27,14 +63,5 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
-  },
-  "bin": {
-    "lsp": "dist/cli.mjs"
-  },
-  "files": [
-    "dist"
-  ],
-  "engines": {
-    "node": ">=22"
   }
 }

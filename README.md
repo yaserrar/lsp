@@ -36,13 +36,22 @@ See which project holds each port, open it, stop it, restart it or read its logs
 Needs macOS and Node 22 or later.
 
 ```bash
+npm install -g @yaserrar/lsp
+```
+
+Then type `lsp` in any folder. To try it without installing: `npx @yaserrar/lsp`.
+
+<details>
+<summary>From the source</summary>
+
+```bash
 git clone https://github.com/yaserrar/lsp.git && cd lsp
 npm install
 npm run build
 npm link        # sudo npm link if your global npm folder belongs to root
 ```
 
-Then type `lsp` in any folder.
+</details>
 
 ## Use
 

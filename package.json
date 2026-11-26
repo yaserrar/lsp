@@ -1,0 +1,40 @@
+{
+  "name": "lsp",
+  "version": "1.0.0",
+  "description": "See every port in use on your Mac: which project, open it, kill it, read its logs.",
+  "scripts": {
+    "dev": "tsx watch src/cli.tsx",
+    "start": "tsx src/cli.tsx",
+    "build": "tsdown",
+    "test": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "ink": "^8.0.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.3",
+    "ink-testing-library": "^4.0.0",
+    "tsdown": "^0.23.7",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "bin": {
+    "lsp": "dist/cli.mjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  }
+}

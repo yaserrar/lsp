@@ -305,3 +305,44 @@ describe("more keys", () => {
     expect(lastFrame()).toContain("revo › apps/web");
   });
 });
+
+describe("fast keys", () => {
+  it("moves once per arrow, even when several arrive together (a held key)", async () => {
+    const { stdin, lastFrame } = await start(fakeDeps({ scan: vi.fn(async () => GROUPED) }));
+    stdin.write("a");
+    await tick();
+    stdin.write(DOWN + DOWN + DOWN);
+    await tick();
+    expect(lastFrame()).toMatch(/❯ 7000/);
+    stdin.write("\u001B[A\u001B[A");
+    await tick();
+    expect(lastFrame()).toMatch(/❯ 4100/);
+  });
+
+  it("cycles the sort once per s, even when pressed quickly", async () => {
+    const { stdin, lastFrame } = await start();
+    stdin.write("ss");
+    await tick();
+    expect(lastFrame()).toContain("by CPU");
+  });
+});
+
+describe("letters typed together", () => {
+  it("treats what follows / as the filter, not as commands", async () => {
+    const deps = fakeDeps();
+    const { stdin, lastFrame } = await start(deps);
+    stdin.write("/post");
+    await tick();
+    expect(deps.open).not.toHaveBeenCalled();
+    expect(lastFrame()).toContain("/post");
+    expect(lastFrame()).not.toContain("revo");
+  });
+
+  it("stops at a letter that opens another screen", async () => {
+    const { stdin, lastFrame } = await start();
+    stdin.write("lq");
+    await tick();
+    // l opened the logs; q was not taken as "quit" by the list.
+    expect(lastFrame()).toContain("Logs");
+  });
+});

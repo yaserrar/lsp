@@ -1,4 +1,4 @@
-import { Box, Text, useApp, useInput, useWindowSize } from "ink";
+import { Box, type Key, Text, useApp, useInput, useWindowSize } from "ink";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { networkUrl } from "../core/actions";
 import { formatMemory, tildify, truncate } from "../core/format";
@@ -94,6 +94,8 @@ export function App({ deps, intervalMs = 2000 }: { deps: Deps; intervalMs?: numb
   const [filter, setFilter] = useState("");
   const [filtering, setFiltering] = useState(false);
   const [sort, setSort] = useState<Sort>("port");
+  /** The sort as of the last key, ahead of rendering (keys can arrive several at once). */
+  const sortRef = useRef<Sort>("port");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>({ type: "list" });
   const [status, setStatus] = useState<Status | null>(null);
@@ -126,10 +128,14 @@ export function App({ deps, intervalMs = 2000 }: { deps: Deps; intervalMs?: numb
 
   const say = (text: string, tone: Status["tone"] = "info") => setStatus({ text, tone });
 
+  // Keys held down arrive several per chunk, all handled before the next render:
+  // each move must start from the selection the previous one left, not from this render's.
   const move = (delta: number) => {
     if (!visible.length) return;
-    const next = Math.min(visible.length - 1, Math.max(0, index + delta));
-    setSelectedId(visible[next]!.id);
+    setSelectedId((current) => {
+      const from = Math.max(0, visible.findIndex((e) => e.id === current));
+      return visible[Math.min(visible.length - 1, Math.max(0, from + delta))]!.id;
+    });
     setOpenAnyway(null);
   };
 
@@ -182,55 +188,78 @@ export function App({ deps, intervalMs = 2000 }: { deps: Deps; intervalMs?: numb
     await refresh();
   };
 
+  const handleKey = (input: string, key: Key) => {
+    if (mode.type === "kill") {
+      if (key.escape || input === "n" || input === "q") return setMode({ type: "list" });
+      void runKill(mode.entry, input);
+      return;
+    }
+
+    if (filtering) {
+      if (key.escape) {
+        setFilter("");
+        setFiltering(false);
+      } else if (key.return) setFiltering(false);
+      else if (key.backspace || key.delete) setFilter((f) => f.slice(0, -1));
+      else if (key.upArrow) move(-1);
+      else if (key.downArrow) move(1);
+      else if (input && !key.ctrl && !key.meta) setFilter((f) => f + input);
+      return;
+    }
+
+    if (input === "q") return exit();
+    if (key.escape) {
+      if (filter) return setFilter("");
+      return exit();
+    }
+    if (key.upArrow) move(-1);
+    else if (key.downArrow) move(1);
+    else if (key.pageUp) move(-10);
+    else if (key.pageDown) move(10);
+    else if (key.home) move(-visible.length);
+    else if (key.end) move(visible.length);
+    else if (input === "/") setFiltering(true);
+    else if (input === "a") setShowAll((s) => !s);
+    else if (input === "?") setMode({ type: "help" });
+    else if (input === "s") {
+      const next = SORTS[(SORTS.indexOf(sortRef.current) + 1) % SORTS.length]!;
+      sortRef.current = next;
+      setSort(next);
+      say(next === "port" ? "Sorted by port, projects together." : `Sorted by ${SORT_LABEL[next]}, highest first.`);
+    } else if (input === "r") {
+      say("Refreshed.");
+      void refresh();
+    } else if (!selected) return;
+    else if (input === "o" || key.return) void open(selected);
+    else if (input === "c") void copy(selected);
+    else if (input === "n") setMode({ type: "network", entry: selected });
+    else if (input === "k" || input === "x") setMode({ type: "kill", entry: selected });
+    else if (input === "R") void restart(selected);
+    else if (input === "l") setMode({ type: "logs", entry: selected });
+  };
+
   useInput(
     (input, key) => {
       if (busy) return;
-      if (mode.type === "kill") {
-        if (key.escape || input === "n" || input === "q") return setMode({ type: "list" });
-        void runKill(mode.entry, input);
+      // Letters typed quickly arrive as one chunk ("ss"). Outside the filter each letter is
+      // a command, so handle them one by one. The filter takes the text as it is.
+      if (!filtering && mode.type === "list" && input.length > 1 && !key.ctrl && !key.meta) {
+        const letters = [...input];
+        for (const [i, letter] of letters.entries()) {
+          // "/post": the rest is what to filter by.
+          if (letter === "/") {
+            setFiltering(true);
+            setFilter(letters.slice(i + 1).join(""));
+            return;
+          }
+          handleKey(letter, key);
+          // A letter that opens another screen (stop prompt, logs, phone, help) ends the chunk:
+          // the next letters belong to that screen, not to the list.
+          if ("kxln?".includes(letter)) return;
+        }
         return;
       }
-
-      if (filtering) {
-        if (key.escape) {
-          setFilter("");
-          setFiltering(false);
-        } else if (key.return) setFiltering(false);
-        else if (key.backspace || key.delete) setFilter((f) => f.slice(0, -1));
-        else if (key.upArrow) move(-1);
-        else if (key.downArrow) move(1);
-        else if (input && !key.ctrl && !key.meta) setFilter((f) => f + input);
-        return;
-      }
-
-      if (input === "q") return exit();
-      if (key.escape) {
-        if (filter) return setFilter("");
-        return exit();
-      }
-      if (key.upArrow) move(-1);
-      else if (key.downArrow) move(1);
-      else if (key.pageUp) move(-10);
-      else if (key.pageDown) move(10);
-      else if (key.home) move(-visible.length);
-      else if (key.end) move(visible.length);
-      else if (input === "/") setFiltering(true);
-      else if (input === "a") setShowAll((s) => !s);
-      else if (input === "?") setMode({ type: "help" });
-      else if (input === "s") {
-        const next = SORTS[(SORTS.indexOf(sort) + 1) % SORTS.length]!;
-        setSort(next);
-        say(next === "port" ? "Sorted by port, projects together." : `Sorted by ${SORT_LABEL[next]}, highest first.`);
-      } else if (input === "r") {
-        say("Refreshed.");
-        void refresh();
-      } else if (!selected) return;
-      else if (input === "o" || key.return) void open(selected);
-      else if (input === "c") void copy(selected);
-      else if (input === "n") setMode({ type: "network", entry: selected });
-      else if (input === "k" || input === "x") setMode({ type: "kill", entry: selected });
-      else if (input === "R") void restart(selected);
-      else if (input === "l") setMode({ type: "logs", entry: selected });
+      handleKey(input, key);
     },
     { isActive: mode.type === "list" || mode.type === "kill" },
   );
